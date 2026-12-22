@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sitio en Mantenimiento</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Product+Sans:wght@400;700&display=swap');
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #ffffff;
+            font-family: 'Product Sans', Arial, sans-serif;
+        }
+
+        #gravityCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .maintenance-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 10;
+            pointer-events: none; /* Las partículas ignoran el texto para fluir debajo */
+            user-select: none;
+        }
+
+        .logo-google {
+            font-weight: bold;
+            font-size: 32px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        /* Colores oficiales de Google */
+        .g { color: #4285F4; }
+        .o1 { color: #DB4437; }
+        .o2 { color: #F4B400; }
+        .g2 { color: #4285F4; }
+        .l { color: #0F9D58; }
+        .e { color: #DB4437; }
+
+        h1 {
+            font-size: 48px;
+            color: #202124;
+            margin: 10px 0;
+            font-weight: 400;
+        }
+
+        p {
+            font-size: 18px;
+            color: #5f6368;
+            max-width: 500px;
+            margin: 0 auto;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gravityCanvas"></canvas>
+
+    <div class="maintenance-container">
+        <div class="logo-google">
+            <span class="g">G</span><span class="o1">o</span><span class="o2">o</span><span class="g2">g</span><span class="l">l</span><span class="e">e</span>
+        </div>
+        <h1>En un largo mantenimiento</h1>
+        <p>Estoy terminando las tareas para mejorar tu experiencia. <br>Vuelve a intentarlo pronto.</p>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gravityCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let particles = [];
+        const colors = ['#4285F4', '#DB4437', '#F4B400', '#0F9D58'];
+        let mouse = { x: -100, y: -100, oldX: -100, oldY: -100, speedX: 0, speedY: 0 };
+        let isMoving = false;
+        let moveTimeout;
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            init();
+        }
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.8;
+                this.vy = (Math.random() - 0.5) * 0.8;
+                this.size = Math.random() * 2.5 + 1;
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+                this.friction = 0.95; 
+            }
+
+            update() {
+                if (isMoving) {
+                    const dx = this.x - mouse.x;
+                    const dy = this.y - mouse.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    const forceRadius = 180;
+
+                    if (distance < forceRadius) {
+                        const force = (forceRadius - distance) / forceRadius;
+                        // El empuje depende directamente de la velocidad del ratón
+                        this.vx += (dx / distance) * force * mouse.speedX * 0.6;
+                        this.vy += (dy / distance) * force * mouse.speedY * 0.6;
+                    }
+                }
+
+                this.vx *= this.friction;
+                this.vy *= this.friction;
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Rebote suave o envolvente
+                if (this.x < 0) this.x = canvas.width;
+                if (this.x > canvas.width) this.x = 0;
+                if (this.y < 0) this.y = canvas.height;
+                if (this.y > canvas.height) this.y = 0;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+        }
+
+        function init() {
+            particles = [];
+            const count = (canvas.width * canvas.height) / 8000; // Densidad adaptable
+            for (let i = 0; i < 1200; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.speedX = e.clientX - mouse.x;
+            mouse.speedY = e.clientY - mouse.y;
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+            isMoving = true;
+
+            clearTimeout(moveTimeout);
+            moveTimeout = setTimeout(() => { isMoving = false; }, 50);
+        });
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+        animate();
+    </script>
+</body>
+</html>
